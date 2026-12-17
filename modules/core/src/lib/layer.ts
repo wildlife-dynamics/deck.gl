@@ -308,6 +308,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
   /** Sets the redraw flag for this layer, will trigger a redraw next animation frame */
   setNeedsRedraw(): void {
     if (this.internalState) {
+      const manager = this.context.layerManager;
+      const owner = manager.getLayerViewId(this);
+      manager.recordLayerRedraw(this, owner === manager._redrawViewId ? owner : null);
       this.internalState.needsRedraw = true;
     }
   }
@@ -315,7 +318,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
   /** Mark this layer as needs a deep update */
   setNeedsUpdate() {
     if (this.internalState) {
-      this.context.layerManager.setNeedsUpdate(String(this));
+      const manager = this.context.layerManager;
+      const owner = manager.getLayerViewId(this);
+      manager.setNeedsUpdate(String(this), owner === manager._redrawViewId ? owner : null);
       this.internalState.needsUpdate = true;
     }
   }
@@ -625,15 +630,27 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
     if (!oldViewport || !areViewportsEqual({oldViewport, viewport})) {
       this.setChangeFlags({viewportChanged: true});
 
-      if (this.isComposite) {
-        if (this.needsUpdate()) {
-          // Composite layers may add/remove sublayers on viewport change
-          // Because we cannot change the layers list during a draw cycle, we don't want to update sublayers right away
-          // This will not call update immediately, but mark the layerManager as needs update on the next frame
-          this.setNeedsUpdate();
+      const manager = this.context.layerManager;
+      const flags = this.internalState.changeFlags;
+      const cameraOnly =
+        oldViewport &&
+        oldViewport.id === viewport.id &&
+        manager.getLayerViewId(this) === viewport.id &&
+        !this.internalState.needsUpdate &&
+        !this.hasUniformTransition() &&
+        !flags.propsOrDataChanged &&
+        !flags.stateChanged &&
+        !flags.extensionsChanged;
+      const previousOwner = manager._redrawViewId;
+      manager._redrawViewId = cameraOnly ? viewport.id : null;
+      try {
+        if (this.isComposite) {
+          if (this.needsUpdate()) this.setNeedsUpdate();
+        } else {
+          this._update();
         }
-      } else {
-        this._update();
+      } finally {
+        manager._redrawViewId = previousOwner;
       }
     }
   }
@@ -1408,6 +1425,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
     const attributeManagerNeedsRedraw = attributeManager
       ? attributeManager.getNeedsRedraw(opts)
       : false;
+    if (attributeManagerNeedsRedraw) {
+      this.context.layerManager.recordLayerRedraw(this, null);
+    }
     redraw = redraw || attributeManagerNeedsRedraw;
 
     if (redraw) {

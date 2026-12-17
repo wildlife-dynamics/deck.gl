@@ -39,3 +39,6 @@ package-lock.json
 *.rar
 *.log
 .exit_code
+
+# Reproducible local browser artifacts
+/artifacts/selective-redraw/

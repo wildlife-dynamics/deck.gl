@@ -16,6 +16,7 @@ import ResourceManager from './resource/resource-manager';
 import Viewport from '../viewports/viewport';
 
 import type Layer from './layer';
+import RedrawScope from './redraw-scope';
 import type CompositeLayer from './composite-layer';
 import type Deck from './deck';
 
@@ -53,6 +54,13 @@ export default class LayerManager {
   context: LayerContext;
   resourceManager: ResourceManager;
 
+  /** Current synchronous, camera-only layer update; asynchronous work has no owner. */
+  _redrawViewId: string | null = null;
+  /** Explicit root-layer ownership, supplied only by selective multi-canvas clients. */
+  _layerViewIds: Record<string, string> = {};
+  private _updateScope = new RedrawScope();
+  private _redrawScope = new RedrawScope();
+  private _layerRedrawScopes = new WeakMap<object, RedrawScope>();
   private _lastRenderedLayers: LayersList = [];
   private _needsRedraw: string | false = false;
   private _needsUpdate: string | false = false;
@@ -117,17 +125,30 @@ export default class LayerManager {
     opts: {
       /** Reset redraw flags to false after the call */
       clearRedrawFlags: boolean;
+      layerRedrawOwners?: (string | null)[];
     } = {clearRedrawFlags: false}
   ): string | false {
     let redraw = this._needsRedraw;
+    if (redraw) opts.layerRedrawOwners?.push(this._redrawScope.owner);
     if (opts.clearRedrawFlags) {
       this._needsRedraw = false;
+      this._redrawScope.clear();
     }
 
     // This layers list doesn't include sublayers, relying on composite layers
     for (const layer of this.layers) {
       // Call every layer to clear their flags
       const layerNeedsRedraw = layer.getNeedsRedraw(opts);
+      if (layerNeedsRedraw) {
+        opts.layerRedrawOwners?.push(
+          layer.internalState
+            ? this._layerRedrawScopes.get(layer.internalState)?.owner || null
+            : null
+        );
+      }
+      if (opts.clearRedrawFlags && layer.internalState) {
+        this._layerRedrawScopes.delete(layer.internalState);
+      }
       redraw = redraw || layerNeedsRedraw;
     }
 
@@ -147,13 +168,34 @@ export default class LayerManager {
   }
 
   /** Layers will be redrawn (in next animation frame) */
-  setNeedsRedraw(reason: string): void {
+  setNeedsRedraw(reason: string, viewId: string | null = null): void {
+    this._redrawScope.add(viewId);
     this._needsRedraw = this._needsRedraw || reason;
+  }
+
+  /** Resolve a sublayer through its actual parent chain, never its naming convention. */
+  getLayerViewId(layer: Layer): string | null {
+    while (layer.parent) layer = layer.parent;
+    return this._layerViewIds[layer.id] || null;
+  }
+
+  /** Record every redraw request on the state object retained across layer matching. */
+  recordLayerRedraw(layer: Layer, viewId: string | null): void {
+    const state = layer.internalState;
+    if (!state) return;
+    let scope = this._layerRedrawScopes.get(state);
+    if (!scope) {
+      scope = new RedrawScope();
+      if (state.needsRedraw) scope.add(null);
+      this._layerRedrawScopes.set(state, scope);
+    }
+    scope.add(viewId);
   }
 
   /** Layers will be updated deeply (in next animation frame)
     Potentially regenerating attributes and sub layers */
-  setNeedsUpdate(reason: string): void {
+  setNeedsUpdate(reason: string, viewId: string | null = null): void {
+    this._updateScope.add(viewId);
     this._needsUpdate = this._needsUpdate || reason;
   }
 
@@ -168,6 +210,7 @@ export default class LayerManager {
 
   /** Set props needed for layer rendering and picking. */
   setProps(props: any): void {
+    this._layerViewIds = props._selectiveRedraw ? props._layerViewIds || {} : {};
     if ('debug' in props) {
       this._debug = props.debug;
     }
@@ -208,10 +251,21 @@ export default class LayerManager {
     // to ensure that layer id maps etc remain consistent even if different
     // sublayers are rendered
     const reason = this.needsUpdate();
+    const owner =
+      reason !== 'layers changed' &&
+      reason !== 'shader modules changed' &&
+      !this.layers.some(layer => layer.hasUniformTransition())
+        ? this._updateScope.owner
+        : null;
+    this._updateScope.clear();
     if (reason) {
-      this.setNeedsRedraw(`updating layers: ${reason}`);
-      // Force a full update
-      this.setLayers(this._nextLayers || this._lastRenderedLayers, reason);
+      this.setNeedsRedraw(`updating layers: ${reason}`, owner);
+      this._redrawViewId = owner;
+      try {
+        this.setLayers(this._nextLayers || this._lastRenderedLayers, reason);
+      } finally {
+        this._redrawViewId = null;
+      }
     }
     // Updated, clear the backlog
     this._nextLayers = null;
@@ -388,7 +442,8 @@ export default class LayerManager {
 
   /** Safely finalizes a single layer, removing all resources */
   private _finalizeLayer(layer: Layer): void {
-    this._needsRedraw = this._needsRedraw || `finalized ${layer}`;
+    const owner = this.getLayerViewId(layer);
+    this.setNeedsRedraw(`finalized ${layer}`, owner === this._redrawViewId ? owner : null);
 
     layer.lifecycle = LIFECYCLE.AWAITING_FINALIZATION;
 
