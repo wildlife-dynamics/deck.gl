@@ -1,9 +1,9 @@
 {
   "upstreamBase": "233467e3290c6c44dfcc9ef76a8de47e4c9e8c9b",
-  "sourceRevision": "8051f4fb9f2745825efa4b5a7808e138d7dcbce6",
-  "sourcePatchSha256": "c295705de9f3dbe2d28d1323ffdd9dfcdd3acc6acccb57d821571f8c5ea844b8",
+  "sourceRevision": "b0cb9a447776a650d4cd18e01aff68640e4c4c51",
+  "sourcePatchSha256": "25530507344e601ad6b05a547e247e19325154471477924ad65bf80779612968",
   "esbuildVersion": "0.28.2",
-  "bundleSha256": "d5c84039e1955dcad352870d9c7742db0ef09622a61e0db668903b2508bd60e9",
+  "bundleSha256": "c5bcbfed6588975573a7b1289ecb48e5a865926e92d56859b0b360851e08fa5a",
   "dependencies": [
     {
       "name": "@loaders.gl/core",
@@ -335,7 +335,7 @@
     },
     {
       "path": "modules/core/src/lib/deck.ts",
-      "sha256": "5025de6894aa851e5faefde19efdc58d7caeb7d9f21f1e2593ce226b9eabce91"
+      "sha256": "93c1e0d91171decad195d26bca5d4a7d3dcca6c56e47d8a6e7dfa0e4735634f6"
     },
     {
       "path": "modules/core/src/lib/device-adapters.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "modules/core/src/lib/layer-manager.ts",
-      "sha256": "f67cd02ca6af51d33ab6cbc446f09fbcffdeafc46533282747b15a7263e97069"
+      "sha256": "42a1a6c3469e004945ddbe3a28cc7679558fae00f8e94057d30a4f4963299586"
     },
     {
       "path": "modules/core/src/lib/layer-state.ts",
@@ -367,7 +367,7 @@
     },
     {
       "path": "modules/core/src/lib/layer.ts",
-      "sha256": "36b8f8dc9307a2350ec5d3fc764fb9c3d94d89aba69ceace5361b0c4b3380fa4"
+      "sha256": "168a0dd220ec97649eb2c3997468594ea8dd65e683c4dea1e351d9d17a64e2dc"
     },
     {
       "path": "modules/core/src/lib/luma-upstream/gpu-vector-model.ts",

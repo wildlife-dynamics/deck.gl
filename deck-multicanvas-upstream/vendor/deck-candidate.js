@@ -99327,16 +99327,18 @@ if (deckShadowMap.caster != 0) {
      */
     // eslint-disable-next-line
     constructor(device, props) {
+      /** Whether an opted-in multi-canvas WebGL Deck needs ownership bookkeeping. */
+      this._trackRedrawOwners = false;
       /** Current synchronous, camera-only layer update; asynchronous work has no owner. */
       this._redrawViewId = null;
       /** Explicit root-layer ownership, supplied only by selective multi-canvas clients. */
       this._layerViewIds = {};
       /** Owners of all pending layer updates. */
-      this._updateScope = new RedrawScope();
+      this._updateScope = null;
       /** Owners of all pending manager redraws. */
-      this._redrawScope = new RedrawScope();
+      this._redrawScope = null;
       /** Per-state ownership survives immutable layer replacement without retaining old layers. */
-      this._layerRedrawScopes = /* @__PURE__ */ new WeakMap();
+      this._layerRedrawScopes = null;
       this._coordinateSystems = /* @__PURE__ */ new Map();
       this._lastRenderedLayers = [];
       this._viewports = /* @__PURE__ */ new Map();
@@ -99401,19 +99403,19 @@ if (deckShadowMap.caster != 0) {
     /** Check if a redraw is needed */
     needsRedraw(opts = { clearRedrawFlags: false }) {
       let redraw = this._needsRedraw;
-      if (redraw) opts.layerRedrawOwners?.push(this._redrawScope.owner);
+      if (redraw && this._trackRedrawOwners) opts.layerRedrawOwners?.push(this._redrawScope.owner);
       if (opts.clearRedrawFlags) {
         this._needsRedraw = false;
-        this._redrawScope.clear();
+        this._redrawScope?.clear();
       }
       for (const layer of this.layers) {
         const layerNeedsRedraw = layer.getNeedsRedraw(opts);
-        if (layerNeedsRedraw) {
+        if (layerNeedsRedraw && this._trackRedrawOwners) {
           opts.layerRedrawOwners?.push(
             layer.internalState ? this._layerRedrawScopes.get(layer.internalState)?.owner || null : null
           );
         }
-        if (opts.clearRedrawFlags && layer.internalState) {
+        if (this._trackRedrawOwners && opts.clearRedrawFlags && layer.internalState) {
           this._layerRedrawScopes.delete(layer.internalState);
         }
         redraw = redraw || layerNeedsRedraw;
@@ -99450,18 +99452,19 @@ if (deckShadowMap.caster != 0) {
     }
     /** Layers will be redrawn (in next animation frame) */
     setNeedsRedraw(reason, viewId = null) {
-      this._redrawScope.add(viewId);
+      this._redrawScope?.add(viewId);
       this._needsRedraw = this._needsRedraw || reason;
     }
     /** Resolve a sublayer through its actual parent chain, never its naming convention. */
     getLayerViewId(layer) {
+      if (!this._trackRedrawOwners) return null;
       while (layer.parent) layer = layer.parent;
       return this._layerViewIds[layer.id] || null;
     }
     /** Record every redraw request on the state object retained across layer matching. */
     recordLayerRedraw(layer, viewId) {
       const state = layer.internalState;
-      if (!state) return;
+      if (!state || !this._layerRedrawScopes) return;
       let scope = this._layerRedrawScopes.get(state);
       if (!scope) {
         scope = new RedrawScope();
@@ -99473,7 +99476,7 @@ if (deckShadowMap.caster != 0) {
     /** Layers will be updated deeply (in next animation frame)
       Potentially regenerating attributes and sub layers */
     setNeedsUpdate(reason, viewId = null) {
-      this._updateScope.add(viewId);
+      this._updateScope?.add(viewId);
       this._needsUpdate = this._needsUpdate || reason;
     }
     /** Gets a list of currently rendered layers. Optionally filter by id. */
@@ -99482,7 +99485,18 @@ if (deckShadowMap.caster != 0) {
     }
     /** Set props needed for layer rendering and picking. */
     setProps(props) {
-      this._layerViewIds = props._selectiveRedraw ? props._layerViewIds || {} : {};
+      const trackOwners = Boolean(
+        props._selectiveRedraw && Array.isArray(props._canvases) && this.context.device?.type === "webgl"
+      );
+      if (trackOwners !== this._trackRedrawOwners) {
+        this._trackRedrawOwners = trackOwners;
+        this._updateScope = trackOwners ? new RedrawScope() : null;
+        this._redrawScope = trackOwners ? new RedrawScope() : null;
+        this._layerRedrawScopes = trackOwners ? /* @__PURE__ */ new WeakMap() : null;
+        this._redrawViewId = null;
+        this._layerViewIds = {};
+      }
+      if (trackOwners) this._layerViewIds = props._layerViewIds || {};
       if ("layerFilter" in props && props.layerFilter !== this._layerFilter) {
         this._layerFilter = props.layerFilter;
         this.setNeedsUpdate("layerFilter changed");
@@ -99535,8 +99549,8 @@ if (deckShadowMap.caster != 0) {
     updateLayers() {
       if (!this.context.viewport) return;
       const reason = this.needsUpdate();
-      const owner = reason !== "layers changed" && reason !== "shader modules changed" && !this.layers.some((layer) => layer.hasUniformTransition()) ? this._updateScope.owner : null;
-      this._updateScope.clear();
+      const owner = this._trackRedrawOwners && reason !== "layers changed" && reason !== "shader modules changed" && !this.layers.some((layer) => layer.hasUniformTransition()) ? this._updateScope.owner : null;
+      this._updateScope?.clear();
       if (reason) {
         this.setNeedsRedraw(`updating layers: ${reason}`, owner);
         this._redrawViewId = owner;
@@ -99774,7 +99788,7 @@ if (deckShadowMap.caster != 0) {
         layer.lifecycle = LIFECYCLE.FINALIZED;
         return;
       }
-      const owner = this.getLayerViewId(layer);
+      const owner = this._trackRedrawOwners ? this.getLayerViewId(layer) : null;
       this.setNeedsRedraw(`finalized ${layer}`, owner === this._redrawViewId ? owner : null);
       layer.lifecycle = LIFECYCLE.AWAITING_FINALIZATION;
       try {
@@ -104639,7 +104653,7 @@ if (deckShadowMap.caster != 0) {
       this._pointerDownPickSequence = 0;
       this._needsRedraw = "Initial render";
       /** Camera owners accumulated until the next redraw. */
-      this._cameraScope = new RedrawScope();
+      this._cameraScope = null;
       /** Owner retained for synchronous viewport-driven follow-up work. */
       this._lastCameraViewId = null;
       /** Any prop update outside the keyed camera-only contract. */
@@ -104891,7 +104905,7 @@ if (deckShadowMap.caster != 0) {
     setProps(props) {
       this.stats.get("setProps Time").timeStart();
       props = resolveUndefinedProps(props);
-      if (this.layerManager && Object.keys(props).length) {
+      if (this._cameraScope && Object.keys(props).length) {
         if (Object.keys(props).every((key2) => key2 === "viewState") && props.viewState) {
           const previous = this.props.viewState;
           const viewIds = this.viewManager.getViewports().map((viewport) => viewport.id);
@@ -104956,9 +104970,17 @@ if (deckShadowMap.caster != 0) {
         this.layerManager.setViewports(
           this.getViewports(),
           this.viewManager.views,
-          this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope.owner : null
+          this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope?.owner || null : null
         );
         this.layerManager.setProps(resolvedProps);
+        if (this.layerManager._trackRedrawOwners) {
+          this._cameraScope ||= new RedrawScope();
+        } else {
+          this._cameraScope = null;
+          this._lastCameraViewId = null;
+          this._selectivePropsChanged = false;
+          this._redrawFlags = null;
+        }
         this.effectManager.setProps(resolvedProps);
         this.deckRenderer.setProps(resolvedProps);
         this.deckPicker.setProps(resolvedProps);
@@ -104985,18 +105007,20 @@ if (deckShadowMap.caster != 0) {
       if (opts.clearRedrawFlags) {
         this._needsRedraw = false;
       }
-      const globalViewRedraw = this.viewManager.hasGlobalRedraw();
+      const globalViewRedraw = this._cameraScope && this.viewManager.hasGlobalRedraw();
       const viewManagerNeedsRedraw = this.viewManager.needsRedraw(opts);
-      const layerRedrawOwners = [];
-      const layerManagerNeedsRedraw = this.layerManager.needsRedraw({ ...opts, layerRedrawOwners });
+      const layerRedrawOwners = this._cameraScope ? [] : null;
+      const layerManagerNeedsRedraw = this.layerManager.needsRedraw(
+        layerRedrawOwners ? { ...opts, layerRedrawOwners } : opts
+      );
       const effectManagerNeedsRedraw = this.effectManager.needsRedraw(opts);
       const deckRendererNeedsRedraw = this.deckRenderer.needsRedraw(opts);
-      this._redrawFlags = {
+      this._redrawFlags = layerRedrawOwners ? {
         deck: redraw,
         views: viewManagerNeedsRedraw,
         layers: layerRedrawOwners,
         global: Boolean(globalViewRedraw || effectManagerNeedsRedraw || deckRendererNeedsRedraw)
-      };
+      } : null;
       redraw = redraw || viewManagerNeedsRedraw || layerManagerNeedsRedraw || effectManagerNeedsRedraw || deckRendererNeedsRedraw;
       return redraw;
     }
@@ -105023,9 +105047,9 @@ if (deckShadowMap.caster != 0) {
       }
       let redrawReason = this.needsRedraw({ clearRedrawFlags: true });
       redrawReason = reason || redrawReason;
-      const cameraOwner = this._cameraScope.owner;
-      const target2 = !reason && !this._selectivePropsChanged && (!this._cameraScope.hasPending || Boolean(cameraOwner)) ? this._getSelectiveCanvas(cameraOwner || this._lastCameraViewId, Boolean(cameraOwner)) : null;
-      this._cameraScope.clear();
+      const cameraOwner = this._cameraScope?.owner || null;
+      const target2 = this._cameraScope && !reason && !this._selectivePropsChanged && (!this._cameraScope.hasPending || Boolean(cameraOwner)) ? this._getSelectiveCanvas(cameraOwner || this._lastCameraViewId, Boolean(cameraOwner)) : null;
+      this._cameraScope?.clear();
       this._selectivePropsChanged = false;
       this._lastCameraViewId = target2 ? cameraOwner || this._lastCameraViewId : null;
       if (!redrawReason) {
@@ -105841,7 +105865,7 @@ if (deckShadowMap.caster != 0) {
       const { device } = this.layerManager.context;
       const gl = device.type === "webgl" ? device.handle : void 0;
       this.props.onBeforeRender({ device, gl });
-      if (selectiveCanvasId && (this._selectivePropsChanged || this._cameraScope.hasPending || this.needsRedraw())) {
+      if (selectiveCanvasId && (this._selectivePropsChanged || this._cameraScope?.hasPending || this.needsRedraw())) {
         selectiveCanvasId = null;
       }
       const renderedLayers = /* @__PURE__ */ new Map();
@@ -105913,7 +105937,7 @@ if (deckShadowMap.caster != 0) {
         this.layerManager.setViewports(
           this.getViewports(),
           this.viewManager.views,
-          this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope.owner : null
+          this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope?.owner || null : null
         );
       }
       this.layerManager.updateLayers();
@@ -105930,7 +105954,7 @@ if (deckShadowMap.caster != 0) {
         this.viewState = { ...this.viewState, [params.viewId]: viewState };
         if (!this.props.viewState) {
           if (this.viewManager) {
-            this._cameraScope.add(params.viewId);
+            this._cameraScope?.add(params.viewId);
             this.viewManager.setProps({ viewState: this.viewState });
           }
         }
@@ -110196,8 +110220,10 @@ void main(void) {
     setNeedsRedraw() {
       if (this.internalState) {
         const manager = this.context.layerManager;
-        const owner = manager.getLayerViewId(this);
-        manager.recordLayerRedraw(this, owner === manager._redrawViewId ? owner : null);
+        if (manager._trackRedrawOwners) {
+          const owner = manager.getLayerViewId(this);
+          manager.recordLayerRedraw(this, owner === manager._redrawViewId ? owner : null);
+        }
         this.internalState.needsRedraw = true;
       }
     }
@@ -110205,7 +110231,7 @@ void main(void) {
     setNeedsUpdate() {
       if (this.internalState) {
         const manager = this.context.layerManager;
-        const owner = manager.getLayerViewId(this);
+        const owner = manager._trackRedrawOwners ? manager.getLayerViewId(this) : null;
         manager.setNeedsUpdate(String(this), owner === manager._redrawViewId ? owner : null);
         this.internalState.needsUpdate = true;
       }
@@ -110502,7 +110528,7 @@ void main(void) {
         });
         const manager = this.context.layerManager;
         const flags = this.internalState.changeFlags;
-        const cameraOnly = oldViewport && oldViewport.id === viewport.id && manager.getLayerViewId(this) === viewport.id && !this.internalState.needsUpdate && !this.hasUniformTransition() && !flags.propsOrDataChanged && !flags.stateChanged && !flags.extensionsChanged && !projectionChanged;
+        const cameraOnly = manager._trackRedrawOwners && oldViewport && oldViewport.id === viewport.id && manager.getLayerViewId(this) === viewport.id && !this.internalState.needsUpdate && !this.hasUniformTransition() && !flags.propsOrDataChanged && !flags.stateChanged && !flags.extensionsChanged && !projectionChanged;
         const previousOwner = manager._redrawViewId;
         manager._redrawViewId = cameraOnly ? viewport.id : null;
         try {
@@ -111370,7 +111396,7 @@ void main(void) {
       redraw = redraw || this.internalState.needsRedraw && this.id;
       const attributeManager = this.getAttributeManager();
       const attributeManagerNeedsRedraw = attributeManager ? attributeManager.getNeedsRedraw(opts) : false;
-      if (attributeManagerNeedsRedraw) {
+      if (attributeManagerNeedsRedraw && this.context.layerManager._trackRedrawOwners) {
         this.context.layerManager.recordLayerRedraw(this, null);
       }
       redraw = redraw || attributeManagerNeedsRedraw;

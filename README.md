@@ -5,7 +5,7 @@ Download `deck-multicanvas-upstream.zip`, or use the identical extracted source 
 Run `npm start` inside the extracted directory with Node.js 22 or later. The bundled demo runs offline without installing packages. See its README for controls, measurement limits, source rebuilding and dependency licenses.
 
 Upstream base: `233467e3290c6c44dfcc9ef76a8de47e4c9e8c9b` (10.0.0-rc.1).
-Candidate: `8051f4fb9f2745825efa4b5a7808e138d7dcbce6`.
+Candidate: `b0cb9a447776a650d4cd18e01aff68640e4c4c51`.
 The source patch and input manifests are included. Compare the archive checksum with `SHA256SUMS`.
 
 This branch is an independent reproduction artifact. It is not intended to merge into the deck.gl source contribution.
