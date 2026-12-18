@@ -1,0 +1,20 @@
+{
+  "upstreamVersion": "9.4.2",
+  "upstreamRevision": "db4bbe3232f4e513c647b572fb4c209e27b6624f",
+  "sourceRevision": "9da2e74faf983ba7185972e3140ee487687fd9b7",
+  "sourceDirty": false,
+  "sourceSha256": "9f87fb48c10b7fd4cfbbf29e01254d747ee627582f125cd79433e5f806701cea",
+  "lockfileSha256": "6615d37f5f7c644b5676d60f366de7f9e637889c39f4cda5fdc97e9d0e5e3ed1",
+  "node": "v24.22.1",
+  "yarn": "1.22.22",
+  "bundle": {
+    "file": "deck-jupyter-9.4.2-selective.js",
+    "bytes": 5127802,
+    "sha256": "322c0c1b52f20bba07f1b34cbf8360609c1a7d2fab8ed0abf7c02fd9dee689e0",
+    "sha384": "RyQZ2RWCW4PUnGSq1cgNqQdaJ+KC9HcbdOlYgNX4Cjez+BotY4MCaAIfSot1+XkN"
+  },
+  "api": {
+    "_selectiveRedraw": true,
+    "_layerViewIds": "Record<rootLayerId, viewId>"
+  }
+}
