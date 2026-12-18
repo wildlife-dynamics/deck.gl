@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>deck.gl multi-canvas redraw comparison</title><link rel="stylesheet" href="style.css">
+<header><h1>Multi-canvas redraw · upstream source comparison</h1>
+<p>One shared Deck, independent synthetic maps. Drag or scroll each canvas. Equal 320 × 180 CSS pixels; fixed DPR.</p>
+<nav id="links" aria-label="Comparison cases"></nav>
+<p><button id="pan">Run 60-step pan on final map</button><button id="delayed-pan">Pan + release background data at step 30</button><button id="reset">Reset counters</button><button id="delay">Release delayed background data</button><button id="download">Download counters</button><button id="theme">Switch theme</button></p>
+<p>Red markers arrive on the first map while the last map moves. Reload to reset this one-time arrival. Render timings measure synchronous JavaScript submission, not GPU time or display latency.</p>
+<pre id="status" role="status">Loading…</pre></header><main id="grid"></main><script type="module" src="example.js"></script></html>

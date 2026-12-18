@@ -1,0 +1,17 @@
+{
+  "fingerprint": "cb13356623f137427f887e43189f023861bf5acbfde3dcb7af6bc401bff1d4ff",
+  "files": {
+    "docs/api-reference/core/deck.md": "76ce52c9e3af01d8a386434f03347b0287ad1206dedbde2bd26e3bb8db97713f",
+    "docs/whats-new.md": "f7adca2d24ccf101c536c7ae3108edeb593349ce2a1c298a72e39d06aa420f7e",
+    "modules/core/src/lib/deck.ts": "5025de6894aa851e5faefde19efdc58d7caeb7d9f21f1e2593ce226b9eabce91",
+    "modules/core/src/lib/effect-manager.ts": "7531b0b1482b0d26bf12481bb817a3b051dbce2b940c9ba81aa0672045a2bef7",
+    "modules/core/src/lib/layer-manager.ts": "f67cd02ca6af51d33ab6cbc446f09fbcffdeafc46533282747b15a7263e97069",
+    "modules/core/src/lib/layer.ts": "36b8f8dc9307a2350ec5d3fc764fb9c3d94d89aba69ceace5361b0c4b3380fa4",
+    "modules/core/src/lib/redraw-scope.ts": "5628e33c1ad936d69ecd0e043d0eeae534f22984cbd73e289b6de0e651f3ad23",
+    "modules/core/src/lib/view-manager.ts": "2d323ebcd87659aa10253e1bb364f53d9c4e1ded75685ff23b4b73b9e9c84a52",
+    "modules/geo-layers/src/tile-layer/tile-layer.ts": "1421c79bb5dd751e4ef26866fc1906130b6cadf722fc312160f01db299c76934",
+    "test/modules/core/lib/deck.spec.ts": "7e034659024f05ce509f0ae1f6fa43174ea833815609dbe791c06344ef411b7e",
+    "test/modules/core/lib/redraw-scope.node.spec.ts": "bbda3febd2663971a9e69bdbf216a934336f41ae4e9fc90abba2aceddfc37b51",
+    "test/modules/core/lib/view-manager.spec.ts": "879448eab40745335e70a3e0373b8abdb21e3965fe37c1f48cfcbf20c1dc39a3"
+  }
+}

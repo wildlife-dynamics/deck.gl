@@ -1,0 +1,586 @@
+diff --git a/modules/core/src/lib/deck.ts b/modules/core/src/lib/deck.ts
+index 3d0c37a1e..6b96f0c4b 100644
+--- a/modules/core/src/lib/deck.ts
++++ b/modules/core/src/lib/deck.ts
+@@ -3,6 +3,7 @@
+ // Copyright (c) vis.gl contributors
+ 
+ import LayerManager from './layer-manager';
++import RedrawScope from './redraw-scope';
+ import ViewManager, {DEFAULT_CANVAS_ID} from './view-manager';
+ import MapView from '../views/map-view';
+ import EffectManager from './effect-manager';
+@@ -229,6 +230,13 @@ export type DeckProps<ViewsT extends ViewOrViews = null> = {
+   _framebuffer?: Framebuffer | null;
+   /** (Experimental) Forces deck.gl to redraw layers every animation frame. */
+   _animate?: boolean;
++  /** (Experimental) Restrict isolated camera redraws to one presentation canvas. */
++  _selectiveRedraw?: boolean;
++  /** (Experimental) Exclusive view owner for each root layer; sublayers inherit ownership.
++   * The application must filter these layers to their owned viewport. Missing ownership
++   * disables the optimization. This is a rendering contract, not a picking filter.
++   */
++  _layerViewIds?: Record<string, string>;
+   /** (Experimental) If set to `false`, force disables all picking features, disregarding the `pickable` prop set in any layer. */
+   _pickable?: boolean;
+   /** (Experimental) Fine-tune attribute memory usage. See documentation for details. */
+@@ -315,6 +323,8 @@ const defaultProps: DeckProps = {
+   eventRecognizerOptions: {},
+   _framebuffer: null,
+   _animate: false,
++  _selectiveRedraw: false,
++  _layerViewIds: {},
+   _pickable: true,
+   _typedArrayManagerProps: {},
+   _customRender: null,
+@@ -422,6 +432,19 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+   private _pointerDownPickSequence: number = 0;
+ 
+   private _needsRedraw: false | string = 'Initial render';
++  /** Camera owners accumulated until the next redraw. */
++  private _cameraScope = new RedrawScope();
++  /** Owner retained for synchronous viewport-driven follow-up work. */
++  private _lastCameraViewId: string | null = null;
++  /** Any prop update outside the keyed camera-only contract. */
++  private _selectivePropsChanged = false;
++  /** All pending manager causes, independent of their diagnostic reason strings. */
++  private _redrawFlags: {
++    deck: false | string;
++    views: false | string;
++    layers: (string | null)[];
++    global: boolean;
++  } | null = null;
+   private _canvasManager = new CanvasManager({
+     createEventManager: root => this._createEventManager(root),
+     getEventRoot: canvas => this._getEventRoot(canvas)
+@@ -601,6 +624,21 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+   setProps(props: DeckProps<ViewsT>): void {
+     this.stats.get('setProps Time').timeStart();
+     props = resolveUndefinedProps(props);
++    if (this.layerManager && Object.keys(props).length) {
++      if (Object.keys(props).every(key => key === 'viewState') && props.viewState) {
++        const previous = this.props.viewState;
++        const viewIds = this.viewManager!.getViewports().map(viewport => viewport.id);
++        if (previous && viewIds.every(id => id in previous && id in props.viewState!)) {
++          for (const id of viewIds) {
++            if (!deepEqual(previous[id], props.viewState[id], 3)) this._cameraScope.add(id);
++          }
++        } else {
++          this._selectivePropsChanged = true;
++        }
++      } else {
++        this._selectivePropsChanged = true;
++      }
++    }
+ 
+     if (
+       props.initialViewState &&
+@@ -688,7 +726,11 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+     if (this.layerManager) {
+       this.viewManager!.setProps(resolvedProps);
+       // Make sure that any new layer gets initialized with the current viewport
+-      this.layerManager.setViewports(this.getViewports(), this.viewManager!.views);
++      this.layerManager.setViewports(
++        this.getViewports(),
++        this.viewManager!.views,
++        this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope.owner : null
++      );
+       this.layerManager.setProps(resolvedProps);
+       this.effectManager!.setProps(resolvedProps);
+       this.deckRenderer!.setProps(resolvedProps);
+@@ -731,11 +773,19 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+       this._needsRedraw = false;
+     }
+ 
++    const globalViewRedraw = this.viewManager!.hasGlobalRedraw();
+     const viewManagerNeedsRedraw = this.viewManager!.needsRedraw(opts);
+-    const layerManagerNeedsRedraw = this.layerManager.needsRedraw(opts);
++    const layerRedrawOwners: (string | null)[] = [];
++    const layerManagerNeedsRedraw = this.layerManager.needsRedraw({...opts, layerRedrawOwners});
+     const effectManagerNeedsRedraw = this.effectManager!.needsRedraw(opts);
+     const deckRendererNeedsRedraw = this.deckRenderer!.needsRedraw(opts);
+ 
++    this._redrawFlags = {
++      deck: redraw,
++      views: viewManagerNeedsRedraw,
++      layers: layerRedrawOwners,
++      global: Boolean(globalViewRedraw || effectManagerNeedsRedraw || deckRendererNeedsRedraw)
++    };
+     redraw =
+       redraw ||
+       viewManagerNeedsRedraw ||
+@@ -773,7 +823,18 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+     // User-supplied should take precedent, however the redraw flags get cleared regardless
+     redrawReason = reason || redrawReason;
+ 
++    const cameraOwner = this._cameraScope.owner;
++    const target =
++      !reason &&
++      !this._selectivePropsChanged &&
++      (!this._cameraScope.hasPending || Boolean(cameraOwner))
++        ? this._getSelectiveCanvas(cameraOwner || this._lastCameraViewId, Boolean(cameraOwner))
++        : null;
++    this._cameraScope.clear();
++    this._selectivePropsChanged = false;
++    this._lastCameraViewId = target ? cameraOwner || this._lastCameraViewId : null;
+     if (!redrawReason) {
++      this._lastCameraViewId = null;
+       return;
+     }
+ 
+@@ -781,10 +842,57 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+     if (this.props._customRender) {
+       this.props._customRender(redrawReason);
+     } else {
+-      this._drawLayers(redrawReason);
++      this._drawLayers(redrawReason, undefined, target);
+     }
+   }
+ 
++  /** Select a target only when every pending cause has the same proven owner. */
++  private _getSelectiveCanvas(viewId: string | null, cameraChanged: boolean): string | null {
++    const flags = this._redrawFlags;
++    if (
++      !this.props._selectiveRedraw ||
++      !this._isMultiCanvasMode() ||
++      this.layerManager!.context.device.type !== 'webgl' ||
++      !viewId ||
++      !flags ||
++      flags.deck ||
++      flags.global ||
++      this.props._animate ||
++      this.effectManager!.hasCustomEffects() ||
++      this.props._customRender ||
++      (this.layerManager!.getLayers().length > 0 && !this.props.layerFilter) ||
++      this.widgetManager!.getWidgets().some(widget => widget.onRedraw !== Widget.prototype.onRedraw)
++    )
++      return null;
++    if (flags.views && (flags.views !== 'viewState changed' || !cameraChanged)) return null;
++    if (flags.layers.some(owner => owner !== viewId)) return null;
++    if (
++      this.layerManager!.getLayers().some(layer => {
++        const owner = this.layerManager!.getLayerViewId(layer);
++        return !owner || !this.viewManager!.getView(owner) || layer.hasUniformTransition();
++      })
++    )
++      return null;
++    // Shared camera keys couple views even when their canvas IDs are distinct.
++    if (
++      this.viewManager!.getViewports().some(
++        viewport => this.viewManager!.getView(viewport.id)?.getViewStateId() !== viewport.id
++      )
++    )
++      return null;
++    const canvasIds = this._canvasManager.order;
++    const targets = this.viewManager!.getViewports().map(viewport =>
++      this.viewManager!.getCanvasId(viewport.id)
++    );
++    if (
++      targets.length !== canvasIds.length ||
++      new Set(targets).size !== canvasIds.length ||
++      !targets.every(id => id && canvasIds.includes(id))
++    )
++      return null;
++    return this.viewManager!.getCanvasId(viewId) || null;
++  }
++
+   /** Flag indicating that the Deck instance has initialized its resources and it's safe to call public methods. */
+   get isInitialized(): boolean {
+     return this.viewManager !== null;
+@@ -1929,7 +2037,8 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+       effects?: Effect[];
+       clearStack?: boolean;
+       clearCanvas?: boolean;
+-    }
++    },
++    selectiveCanvasId: string | null = null
+   ) {
+     const {device} = this.layerManager!.context;
+     // The WebGL context passed to the render callbacks; undefined on WebGPU
+@@ -1937,6 +2046,14 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+ 
+     this.props.onBeforeRender({device, gl});
+ 
++    // A user callback may invalidate another canvas after the draw plan was selected.
++    if (
++      selectiveCanvasId &&
++      (this._selectivePropsChanged || this._cameraScope.hasPending || this.needsRedraw())
++    ) {
++      selectiveCanvasId = null;
++    }
++
+     // Reuse the renderer's visibility decisions without invoking user filters again.
+     const renderedLayers = new Map<Viewport, Set<Layer>>();
+     const opts = {
+@@ -1966,6 +2083,7 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+       this._canvasManager.order.length
+     ) {
+       for (const canvasId of this._canvasManager.order) {
++        if (!renderOptions && selectiveCanvasId && canvasId !== selectiveCanvasId) continue;
+         const canvasViewports = opts.viewports.filter(
+           viewport => this.viewManager!.getCanvasId(viewport.id) === canvasId
+         );
+@@ -2022,7 +2140,11 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+ 
+     // Resolve newly initialized views before layers consume their projection context.
+     if (this.viewManager!.updateViewports()) {
+-      this.layerManager!.setViewports(this.getViewports(), this.viewManager!.views);
++      this.layerManager!.setViewports(
++        this.getViewports(),
++        this.viewManager!.views,
++        this.props._selectiveRedraw && !this._selectivePropsChanged ? this._cameraScope.owner : null
++      );
+     }
+ 
+     // Update layers if needed (e.g. some async prop has loaded)
+@@ -2055,6 +2177,7 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
+       if (!this.props.viewState) {
+         // Apply internal view state
+         if (this.viewManager) {
++          this._cameraScope.add(params.viewId);
+           this.viewManager.setProps({viewState: this.viewState});
+         }
+       }
+diff --git a/modules/core/src/lib/effect-manager.ts b/modules/core/src/lib/effect-manager.ts
+index 35d121210..1967dbe28 100644
+--- a/modules/core/src/lib/effect-manager.ts
++++ b/modules/core/src/lib/effect-manager.ts
+@@ -69,6 +69,13 @@ export default class EffectManager {
+     return this._resolvedEffects;
+   }
+ 
++  /** Only the built-in lighting effect is known to preserve independent canvases. */
++  hasCustomEffects(): boolean {
++    return (
++      this._resolvedEffects.length !== 1 || this._resolvedEffects[0] !== DEFAULT_LIGHTING_EFFECT
++    );
++  }
++
+   private _setEffects(effects: Effect[]) {
+     const oldEffectsMap: Record<string, Effect> = {};
+     for (const effect of this.effects) {
+diff --git a/modules/core/src/lib/layer-manager.ts b/modules/core/src/lib/layer-manager.ts
+index 18d0eabc6..ddcc4fc45 100644
+--- a/modules/core/src/lib/layer-manager.ts
++++ b/modules/core/src/lib/layer-manager.ts
+@@ -19,6 +19,7 @@ import type {CRSDescriptor, TypeScriptCRSInput} from '@math.gl/geospatial/projec
+ import type Viewport from '../viewports/viewport';
+ import type View from '../views/view';
+ 
++import RedrawScope from './redraw-scope';
+ import type Layer from './layer';
+ import type CompositeLayer from './composite-layer';
+ import type Deck from './deck';
+@@ -65,6 +66,16 @@ export default class LayerManager {
+   context: Omit<LayerContext, 'viewport'> & {viewport: Viewport | null};
+   resourceManager: ResourceManager;
+ 
++  /** Current synchronous, camera-only layer update; asynchronous work has no owner. */
++  _redrawViewId: string | null = null;
++  /** Explicit root-layer ownership, supplied only by selective multi-canvas clients. */
++  _layerViewIds: Record<string, string> = {};
++  /** Owners of all pending layer updates. */
++  private _updateScope = new RedrawScope();
++  /** Owners of all pending manager redraws. */
++  private _redrawScope = new RedrawScope();
++  /** Per-state ownership survives immutable layer replacement without retaining old layers. */
++  private _layerRedrawScopes = new WeakMap<object, RedrawScope>();
+   private _coordinateSystems = new Map<
+     string,
+     {
+@@ -145,17 +156,30 @@ export default class LayerManager {
+     opts: {
+       /** Reset redraw flags to false after the call */
+       clearRedrawFlags: boolean;
++      layerRedrawOwners?: (string | null)[];
+     } = {clearRedrawFlags: false}
+   ): string | false {
+     let redraw = this._needsRedraw;
++    if (redraw) opts.layerRedrawOwners?.push(this._redrawScope.owner);
+     if (opts.clearRedrawFlags) {
+       this._needsRedraw = false;
++      this._redrawScope.clear();
+     }
+ 
+     // This layers list doesn't include sublayers, relying on composite layers
+     for (const layer of this.layers) {
+       // Call every layer to clear their flags
+       const layerNeedsRedraw = layer.getNeedsRedraw(opts);
++      if (layerNeedsRedraw) {
++        opts.layerRedrawOwners?.push(
++          layer.internalState
++            ? this._layerRedrawScopes.get(layer.internalState)?.owner || null
++            : null
++        );
++      }
++      if (opts.clearRedrawFlags && layer.internalState) {
++        this._layerRedrawScopes.delete(layer.internalState);
++      }
+       redraw = redraw || layerNeedsRedraw;
+     }
+ 
+@@ -196,13 +220,34 @@ export default class LayerManager {
+   }
+ 
+   /** Layers will be redrawn (in next animation frame) */
+-  setNeedsRedraw(reason: string): void {
++  setNeedsRedraw(reason: string, viewId: string | null = null): void {
++    this._redrawScope.add(viewId);
+     this._needsRedraw = this._needsRedraw || reason;
+   }
+ 
++  /** Resolve a sublayer through its actual parent chain, never its naming convention. */
++  getLayerViewId(layer: Layer): string | null {
++    while (layer.parent) layer = layer.parent;
++    return this._layerViewIds[layer.id] || null;
++  }
++
++  /** Record every redraw request on the state object retained across layer matching. */
++  recordLayerRedraw(layer: Layer, viewId: string | null): void {
++    const state = layer.internalState;
++    if (!state) return;
++    let scope = this._layerRedrawScopes.get(state);
++    if (!scope) {
++      scope = new RedrawScope();
++      if (state.needsRedraw) scope.add(null);
++      this._layerRedrawScopes.set(state, scope);
++    }
++    scope.add(viewId);
++  }
++
+   /** Layers will be updated deeply (in next animation frame)
+     Potentially regenerating attributes and sub layers */
+-  setNeedsUpdate(reason: string): void {
++  setNeedsUpdate(reason: string, viewId: string | null = null): void {
++    this._updateScope.add(viewId);
+     this._needsUpdate = this._needsUpdate || reason;
+   }
+ 
+@@ -217,6 +262,7 @@ export default class LayerManager {
+ 
+   /** Set props needed for layer rendering and picking. */
+   setProps(props: any): void {
++    this._layerViewIds = props._selectiveRedraw ? props._layerViewIds || {} : {};
+     if ('layerFilter' in props && props.layerFilter !== this._layerFilter) {
+       this._layerFilter = props.layerFilter;
+       this.setNeedsUpdate('layerFilter changed');
+@@ -286,10 +332,21 @@ export default class LayerManager {
+     // to ensure that layer id maps etc remain consistent even if different
+     // sublayers are rendered
+     const reason = this.needsUpdate();
++    const owner =
++      reason !== 'layers changed' &&
++      reason !== 'shader modules changed' &&
++      !this.layers.some(layer => layer.hasUniformTransition())
++        ? this._updateScope.owner
++        : null;
++    this._updateScope.clear();
+     if (reason) {
+-      this.setNeedsRedraw(`updating layers: ${reason}`);
+-      // Force a full update
+-      this.setLayers(this._nextLayers || this._lastRenderedLayers, reason);
++      this.setNeedsRedraw(`updating layers: ${reason}`, owner);
++      this._redrawViewId = owner;
++      try {
++        this.setLayers(this._nextLayers || this._lastRenderedLayers, reason);
++      } finally {
++        this._redrawViewId = null;
++      }
+     }
+     // Updated, clear the backlog
+     this._nextLayers = null;
+@@ -311,7 +368,7 @@ export default class LayerManager {
+   }
+ 
+   /** Refresh view availability without substituting another view for a pending CRS. */
+-  setViewports(viewports: Viewport[], views: View[]): void {
++  setViewports(viewports: Viewport[], views: View[], cameraViewId: string | null = null): void {
+     this._viewports = new Map(views.map(view => [view.id, null]));
+     for (const viewport of viewports) this._viewports.set(viewport.id, viewport);
+     this.context.viewport = viewports[0] || null;
+@@ -321,11 +378,12 @@ export default class LayerManager {
+       const viewport = this._viewports.get(state.viewport.id);
+       if (viewport === null) continue;
+       if (viewport !== state.viewport) {
++        const changed = !cameraViewId || !viewport || !viewport.equals(state.viewport);
+         state.viewport = viewport;
+-        layer.setChangeFlags({viewportChanged: true});
++        if (changed) layer.setChangeFlags({viewportChanged: true});
+       }
+     }
+-    this.setNeedsUpdate('viewports changed');
++    this.setNeedsUpdate('viewports changed', cameraViewId);
+   }
+ 
+   /** Whether the layer's selected view has materialized its replacement viewport. */
+@@ -606,7 +664,8 @@ export default class LayerManager {
+       layer.lifecycle = LIFECYCLE.FINALIZED;
+       return;
+     }
+-    this._needsRedraw = this._needsRedraw || `finalized ${layer}`;
++    const owner = this.getLayerViewId(layer);
++    this.setNeedsRedraw(`finalized ${layer}`, owner === this._redrawViewId ? owner : null);
+ 
+     layer.lifecycle = LIFECYCLE.AWAITING_FINALIZATION;
+ 
+diff --git a/modules/core/src/lib/layer.ts b/modules/core/src/lib/layer.ts
+index bcec5170f..20d1331fc 100644
+--- a/modules/core/src/lib/layer.ts
++++ b/modules/core/src/lib/layer.ts
+@@ -411,6 +411,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
+   /** Sets the redraw flag for this layer, will trigger a redraw next animation frame */
+   setNeedsRedraw(): void {
+     if (this.internalState) {
++      const manager = this.context.layerManager;
++      const owner = manager.getLayerViewId(this);
++      manager.recordLayerRedraw(this, owner === manager._redrawViewId ? owner : null);
+       this.internalState.needsRedraw = true;
+     }
+   }
+@@ -418,7 +421,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
+   /** Mark this layer as needs a deep update */
+   setNeedsUpdate() {
+     if (this.internalState) {
+-      this.context.layerManager.setNeedsUpdate(String(this));
++      const manager = this.context.layerManager;
++      const owner = manager.getLayerViewId(this);
++      manager.setNeedsUpdate(String(this), owner === manager._redrawViewId ? owner : null);
+       this.internalState.needsUpdate = true;
+     }
+   }
+@@ -806,15 +811,28 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
+         projectionChanged
+       });
+ 
+-      if (this.isComposite) {
+-        if (this.needsUpdate()) {
+-          // Composite layers may add/remove sublayers on viewport change
+-          // Because we cannot change the layers list during a draw cycle, we don't want to update sublayers right away
+-          // This will not call update immediately, but mark the layerManager as needs update on the next frame
+-          this.setNeedsUpdate();
++      const manager = this.context.layerManager;
++      const flags = this.internalState.changeFlags;
++      const cameraOnly =
++        oldViewport &&
++        oldViewport.id === viewport.id &&
++        manager.getLayerViewId(this) === viewport.id &&
++        !this.internalState.needsUpdate &&
++        !this.hasUniformTransition() &&
++        !flags.propsOrDataChanged &&
++        !flags.stateChanged &&
++        !flags.extensionsChanged &&
++        !projectionChanged;
++      const previousOwner = manager._redrawViewId;
++      manager._redrawViewId = cameraOnly ? viewport.id : null;
++      try {
++        if (this.isComposite) {
++          if (this.needsUpdate()) this.setNeedsUpdate();
++        } else {
++          this._update();
+         }
+-      } else {
+-        this._update();
++      } finally {
++        manager._redrawViewId = previousOwner;
+       }
+     }
+   }
+@@ -1997,6 +2015,9 @@ export default abstract class Layer<PropsT extends {} = {}> extends Component<
+     const attributeManagerNeedsRedraw = attributeManager
+       ? attributeManager.getNeedsRedraw(opts)
+       : false;
++    if (attributeManagerNeedsRedraw) {
++      this.context.layerManager.recordLayerRedraw(this, null);
++    }
+     redraw = redraw || attributeManagerNeedsRedraw;
+ 
+     if (redraw) {
+diff --git a/modules/core/src/lib/redraw-scope.ts b/modules/core/src/lib/redraw-scope.ts
+new file mode 100644
+index 000000000..f757a29ea
+--- /dev/null
++++ b/modules/core/src/lib/redraw-scope.ts
+@@ -0,0 +1,29 @@
++// deck.gl
++// SPDX-License-Identifier: MIT
++// Copyright (c) vis.gl contributors
++
++/** Accumulates all invalidation owners without losing mixed or unknown causes. */
++export default class RedrawScope {
++  /** All causes since the previous draw, including unowned work. */
++  private owners = new Set<string | null>();
++
++  /** Record a cause without overwriting earlier owners. */
++  add(viewId: string | null): void {
++    this.owners.add(viewId);
++  }
++
++  /** Whether any cause has been recorded. */
++  get hasPending(): boolean {
++    return this.owners.size > 0;
++  }
++
++  /** The sole known owner, or null for mixed, absent or unknown ownership. */
++  get owner(): string | null {
++    return this.owners.size === 1 ? this.owners.values().next().value || null : null;
++  }
++
++  /** Begin a new invalidation interval. */
++  clear(): void {
++    this.owners.clear();
++  }
++}
+diff --git a/modules/core/src/lib/view-manager.ts b/modules/core/src/lib/view-manager.ts
+index f4115f1c0..5bc4474b7 100644
+--- a/modules/core/src/lib/view-manager.ts
++++ b/modules/core/src/lib/view-manager.ts
+@@ -121,6 +121,8 @@ export default class ViewManager<ViewsT extends View[]> {
+   private _viewportMap: {[viewId: string]: Viewport};
+   private _isUpdating: boolean;
+   private _needsRedraw: string | false;
++  /** Retains non-camera invalidations even when a camera reason was recorded first. */
++  private _globalRedraw = true;
+   private _needsUpdate: string | false;
+   private _eventManager: EventManager | null;
+   private _eventManagers: Record<string, EventManager>;
+@@ -204,12 +206,19 @@ export default class ViewManager<ViewsT extends View[]> {
+     const redraw = this._needsRedraw;
+     if (opts.clearRedrawFlags) {
+       this._needsRedraw = false;
++      this._globalRedraw = false;
+     }
+     return redraw;
+   }
+ 
++  /** Whether any pending viewport invalidation can affect more than the changed camera. */
++  hasGlobalRedraw(): boolean {
++    return this._globalRedraw;
++  }
++
+   /** Mark the manager as dirty. Will rebuild all viewports and update controllers. */
+   setNeedsUpdate(reason: string): void {
++    this._globalRedraw ||= reason !== 'viewState changed';
+     this._needsUpdate = this._needsUpdate || reason;
+     this._needsRedraw = this._needsRedraw || reason;
+   }
+diff --git a/modules/geo-layers/src/tile-layer/tile-layer.ts b/modules/geo-layers/src/tile-layer/tile-layer.ts
+index fe598f3e2..71148abcc 100644
+--- a/modules/geo-layers/src/tile-layer/tile-layer.ts
++++ b/modules/geo-layers/src/tile-layer/tile-layer.ts
+@@ -358,7 +358,15 @@ export default class TileLayer<DataT = any, ExtraPropsT extends {} = {}> extends
+     const tilesetChanged = this.state.frameNumber !== frameNumber;
+ 
+     if (isLoaded && (loadingStateChanged || tilesetChanged)) {
+-      this._onViewportLoad();
++      // User callbacks may invalidate any layer, including another canvas.
++      const manager = this.context.layerManager;
++      const owner = manager._redrawViewId;
++      manager._redrawViewId = null;
++      try {
++        this._onViewportLoad();
++      } finally {
++        manager._redrawViewId = owner;
++      }
+     }
+ 
+     if (tilesetChanged) {
