@@ -1,19 +1,19 @@
 {
-  "sourceRevision": "b0cb9a447776a650d4cd18e01aff68640e4c4c51",
-  "fingerprint": "dd2f4cbdedc86fd6b314ce1b26513a6a5a2545190dbb01ac9295417bcf5c1c6e",
+  "sourceRevision": "260438b299c56960bc3bff1343b20bfeb733712c",
+  "fingerprint": "bf1ae6d08db97963b6604cb5df9bd2ba6cea089ea6e3da8ed92c7626db7a9ed8",
   "fingerprintAlgorithm": "SHA-256 of files object encoded as sorted-key compact JSON",
   "files": {
     "docs/api-reference/core/deck.md": "76ce52c9e3af01d8a386434f03347b0287ad1206dedbde2bd26e3bb8db97713f",
     "docs/whats-new.md": "f7adca2d24ccf101c536c7ae3108edeb593349ce2a1c298a72e39d06aa420f7e",
-    "modules/core/src/lib/deck.ts": "93c1e0d91171decad195d26bca5d4a7d3dcca6c56e47d8a6e7dfa0e4735634f6",
+    "modules/core/src/lib/deck.ts": "ab20ef6f30e90f2914b6d63621d6f47b7e4133dfb658d3b5962bbc0638eb676a",
     "modules/core/src/lib/effect-manager.ts": "7531b0b1482b0d26bf12481bb817a3b051dbce2b940c9ba81aa0672045a2bef7",
-    "modules/core/src/lib/layer-manager.ts": "42a1a6c3469e004945ddbe3a28cc7679558fae00f8e94057d30a4f4963299586",
+    "modules/core/src/lib/layer-manager.ts": "0194eb72867e2abc671bfff4d94b23ef40b0fd8475eea4b140048f2f7f7c0d52",
     "modules/core/src/lib/layer.ts": "168a0dd220ec97649eb2c3997468594ea8dd65e683c4dea1e351d9d17a64e2dc",
     "modules/core/src/lib/redraw-scope.ts": "5628e33c1ad936d69ecd0e043d0eeae534f22984cbd73e289b6de0e651f3ad23",
     "modules/core/src/lib/view-manager.ts": "2d323ebcd87659aa10253e1bb364f53d9c4e1ded75685ff23b4b73b9e9c84a52",
     "modules/geo-layers/src/tile-layer/tile-layer.ts": "1421c79bb5dd751e4ef26866fc1906130b6cadf722fc312160f01db299c76934",
-    "test/modules/core/lib/deck.spec.ts": "e8d339f46da1c41998e54e33a4e739805d013b9356567b205ef9e0dfd118f971",
-    "test/modules/core/lib/layer-manager.spec.ts": "e04b7d30be77a6929ae3efd3757c2637a14b3828af95775fdbabbecc64b1d8dc",
+    "test/modules/core/lib/deck.spec.ts": "328c026fe54d1233cf34b438bcd5c6e0da3c108de9e0e5518e2556e09207de8f",
+    "test/modules/core/lib/layer-manager.spec.ts": "15bfc4c9068c5780dd7ad39a0b0422d1ea5d8fb77f02cb0ca8d6c9fd10326998",
     "test/modules/core/lib/redraw-scope.node.spec.ts": "bbda3febd2663971a9e69bdbf216a934336f41ae4e9fc90abba2aceddfc37b51",
     "test/modules/core/lib/view-manager.spec.ts": "879448eab40745335e70a3e0373b8abdb21e3965fe37c1f48cfcbf20c1dc39a3"
   }

@@ -1,11 +1,12 @@
 {
+  "archiveSha256": "f5d3b67e38b0d75d90014141b3defc3adb965b059e399efc6c010a9c4b6e48e1",
+  "candidateSourceCommit": "260438b299c56960bc3bff1343b20bfeb733712c",
   "browser": "123.0.6312.105",
+  "finishedAt": "2026-12-19T00:16:26.483Z",
   "runs": [
     {
       "mode": "stock",
-      "bundleHashes": {
-        "stock": "7ba6d065a5b13c7f648f8c2dbb5b08d1461e45c297b1b3bc986b2b6ea4ee7894"
-      },
+      "bundleSha256": "7ba6d065a5b13c7f648f8c2dbb5b08d1461e45c297b1b3bc986b2b6ea4ee7894",
       "snapshot": {
         "mode": "stock",
         "count": 12,
@@ -17,8 +18,8 @@
         "webglContextsCreated": 1,
         "renderCalls": 12,
         "presentCalls": 12,
-        "renderJsMs": 8.200000286102295,
-        "presentJsMs": 0.8999998569488525,
+        "renderJsMs": 5.8999998569488525,
+        "presentJsMs": 2.299999952316284,
         "frames": 0,
         "lost": 0,
         "delayedDataReleased": false,
@@ -364,87 +365,109 @@
         "87bba1bffbb021a07213c4cf333d106adde31f474bbf743c88c4ea664bbbeb0f",
         "87bba1bffbb021a07213c4cf333d106adde31f474bbf743c88c4ea664bbbeb0f"
       ],
-      "stats": [
+      "pixelStats": [
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         }
       ],
       "errors": []
     },
     {
       "mode": "selective",
-      "bundleHashes": {
-        "candidate": "c5bcbfed6588975573a7b1289ecb48e5a865926e92d56859b0b360851e08fa5a"
-      },
+      "bundleSha256": "97404ebe74a4fba0ed290823a3121bbcc510bff5fed9327503309c15886913f4",
       "snapshot": {
         "mode": "selective",
         "count": 12,
@@ -456,8 +479,8 @@
         "webglContextsCreated": 1,
         "renderCalls": 12,
         "presentCalls": 12,
-        "renderJsMs": 8.100000381469727,
-        "presentJsMs": 1.0999996662139893,
+        "renderJsMs": 5.599999904632568,
+        "presentJsMs": 2.200000047683716,
         "frames": 0,
         "lost": 0,
         "delayedDataReleased": false,
@@ -803,78 +826,102 @@
         "87bba1bffbb021a07213c4cf333d106adde31f474bbf743c88c4ea664bbbeb0f",
         "87bba1bffbb021a07213c4cf333d106adde31f474bbf743c88c4ea664bbbeb0f"
       ],
-      "stats": [
+      "pixelStats": [
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         },
         {
           "width": 320,
           "height": 180,
+          "nonTransparent": 24178,
           "nonWhite": 24047,
-          "red": 0
+          "redPixels": 0,
+          "distinctColors": 4096
         }
       ],
       "errors": [],
@@ -886,359 +933,40 @@
       "moved": [
         "view-06"
       ],
-      "renderCalls": 9,
-      "presentCalls": 9,
+      "renderCalls": 13,
+      "presentCalls": 13,
+      "errors": []
+    },
+    {
+      "mode": "stock",
+      "interaction": "delayed data at pan step 30",
+      "renderCalls": 720,
+      "presentCalls": 720,
+      "changedCanvases": [
+        1,
+        12
+      ],
+      "redPixels": [
+        1417,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "errors": []
     },
     {
       "mode": "selective",
       "interaction": "delayed data at pan step 30",
-      "metric": {
-        "mode": "selective",
-        "count": 12,
-        "pixelRatio": 1,
-        "deviceType": "webgl",
-        "errors": [],
-        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-        "ready": true,
-        "webglContextsCreated": 1,
-        "renderCalls": 71,
-        "presentCalls": 71,
-        "renderJsMs": 35.100000619888306,
-        "presentJsMs": 5.8999998569488525,
-        "frames": 90,
-        "lost": 0,
-        "delayedDataReleased": true,
-        "frameP95Ms": 9.299999999999955,
-        "maps": [
-          {
-            "id": "view-01",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-02",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-03",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-04",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-05",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-06",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-07",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-08",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-09",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-10",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-11",
-            "renders": 1,
-            "presents": 1,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0,
-              "longitude": 0,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          {
-            "id": "view-12",
-            "renders": 60,
-            "presents": 60,
-            "width": 320,
-            "height": 180,
-            "camera": {
-              "width": 320,
-              "height": 180,
-              "latitude": 0.12,
-              "longitude": 0.36,
-              "zoom": 4,
-              "bearing": 0,
-              "pitch": 0,
-              "altitude": 1.5,
-              "maxZoom": 20,
-              "minZoom": 0,
-              "maxPitch": 60,
-              "minPitch": 0,
-              "normalize": true,
-              "position": [
-                0,
-                0,
-                0
-              ]
-            }
-          }
-        ],
-        "gestureSteps": 60,
-        "gestureAndSettleMs": 790.8000001907349
-      },
+      "renderCalls": 71,
+      "presentCalls": 71,
       "changedCanvases": [
         1,
         12
@@ -1259,6 +987,5 @@
       ],
       "errors": []
     }
-  ],
-  "finishedAt": "2026-12-18T23:52:33.835Z"
+  ]
 }

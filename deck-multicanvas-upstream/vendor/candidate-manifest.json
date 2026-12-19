@@ -1,9 +1,9 @@
 {
   "upstreamBase": "233467e3290c6c44dfcc9ef76a8de47e4c9e8c9b",
-  "sourceRevision": "b0cb9a447776a650d4cd18e01aff68640e4c4c51",
-  "sourcePatchSha256": "25530507344e601ad6b05a547e247e19325154471477924ad65bf80779612968",
+  "sourceRevision": "260438b299c56960bc3bff1343b20bfeb733712c",
+  "sourcePatchSha256": "83bddf49368d8a80e2f9a9ccbf91049370c0f03783150a5e7b1cbe55dc2850b3",
   "esbuildVersion": "0.28.2",
-  "bundleSha256": "c5bcbfed6588975573a7b1289ecb48e5a865926e92d56859b0b360851e08fa5a",
+  "bundleSha256": "97404ebe74a4fba0ed290823a3121bbcc510bff5fed9327503309c15886913f4",
   "dependencies": [
     {
       "name": "@loaders.gl/core",
@@ -335,7 +335,7 @@
     },
     {
       "path": "modules/core/src/lib/deck.ts",
-      "sha256": "93c1e0d91171decad195d26bca5d4a7d3dcca6c56e47d8a6e7dfa0e4735634f6"
+      "sha256": "ab20ef6f30e90f2914b6d63621d6f47b7e4133dfb658d3b5962bbc0638eb676a"
     },
     {
       "path": "modules/core/src/lib/device-adapters.ts",
@@ -359,7 +359,7 @@
     },
     {
       "path": "modules/core/src/lib/layer-manager.ts",
-      "sha256": "42a1a6c3469e004945ddbe3a28cc7679558fae00f8e94057d30a4f4963299586"
+      "sha256": "0194eb72867e2abc671bfff4d94b23ef40b0fd8475eea4b140048f2f7f7c0d52"
     },
     {
       "path": "modules/core/src/lib/layer-state.ts",

@@ -99492,6 +99492,10 @@ if (deckShadowMap.caster != 0) {
         this._trackRedrawOwners = trackOwners;
         this._updateScope = trackOwners ? new RedrawScope() : null;
         this._redrawScope = trackOwners ? new RedrawScope() : null;
+        if (trackOwners) {
+          if (this.needsUpdate()) this._updateScope.add(null);
+          if (this._needsRedraw) this._redrawScope.add(null);
+        }
         this._layerRedrawScopes = trackOwners ? /* @__PURE__ */ new WeakMap() : null;
         this._redrawViewId = null;
         this._layerViewIds = {};
@@ -104978,7 +104982,6 @@ if (deckShadowMap.caster != 0) {
         } else {
           this._cameraScope = null;
           this._lastCameraViewId = null;
-          this._selectivePropsChanged = false;
           this._redrawFlags = null;
         }
         this.effectManager.setProps(resolvedProps);
@@ -105865,7 +105868,7 @@ if (deckShadowMap.caster != 0) {
       const { device } = this.layerManager.context;
       const gl = device.type === "webgl" ? device.handle : void 0;
       this.props.onBeforeRender({ device, gl });
-      if (selectiveCanvasId && (this._selectivePropsChanged || this._cameraScope?.hasPending || this.needsRedraw())) {
+      if (selectiveCanvasId && (!this.layerManager._trackRedrawOwners || this._selectivePropsChanged || this._cameraScope?.hasPending || this.needsRedraw())) {
         selectiveCanvasId = null;
       }
       const renderedLayers = /* @__PURE__ */ new Map();
