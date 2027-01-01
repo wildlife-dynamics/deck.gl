@@ -651,7 +651,11 @@ export default class Deck<ViewsT extends ViewOrViews = null> {
       this.layerManager.activateViewport(this.getViewports()[0]);
       this.layerManager.setProps(resolvedProps);
       if (this.layerManager._trackRedrawOwners) {
-        this._cameraScope ||= new RedrawScope();
+        if (!this._cameraScope) {
+          // Camera work queued before tracking has no provable owner.
+          this._selectivePropsChanged = true;
+          this._cameraScope = new RedrawScope();
+        }
       } else {
         this._cameraScope = null;
         this._lastCameraViewId = null;

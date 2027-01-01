@@ -1532,7 +1532,7 @@ webglTest.each([
     );
   const before = vi.fn();
   const after = vi.fn();
-  const deck = new DeckClass({
+  const deck = new (DeckClass as typeof Deck)({
     ...(DeckClass === DeckGL ? {container: parent, canvas: null, map: false} : {}),
     parent,
     width: 64,
@@ -1589,6 +1589,22 @@ webglTest.each([
       'left',
       'right'
     ]);
+
+    // Enabling tracking cannot hide camera changes queued while tracking was disabled.
+    deck.setProps({_selectiveRedraw: false});
+    frame();
+    reset();
+    viewState = {...viewState, left: {...viewState.left, longitude: 5}};
+    deck.setProps({viewState});
+    deck.setProps({_selectiveRedraw: true});
+    pan();
+    frame();
+    expect(presents.map(spy => spy.mock.calls.length)).toEqual([1, 1]);
+    frame();
+    reset();
+    pan();
+    frame();
+    expect(presents.map(spy => spy.mock.calls.length)).toEqual([0, 1]);
 
     // Disabling tracking inside a callback must invalidate the already selected target.
     const originalViewState = viewState;
